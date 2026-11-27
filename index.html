@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Password Strength Analyzer</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --surface: #0f172a;
+      --border: #24324d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --weak: #ef4444;
+      --medium: #f59e0b;
+      --strong: #10b981;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #172544 0%, var(--bg) 65%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 2rem;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 560px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    p.subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .status-dot.online { background: var(--strong); box-shadow: 0 0 8px var(--strong); }
+    .status-dot.offline { background: var(--weak); }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 128px 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    .input-actions {
+      position: absolute;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: #2b3b55;
+    }
+
+    .meter-section {
+      margin-bottom: 1.5rem;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .meter-bar {
+      height: 8px;
+      background: var(--surface);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+
+    .feat-box {
+      background: var(--surface);
+      padding: 10px 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .feat-box span {
+      display: block;
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .feat-box small {
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    .results {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 500px) {
+      .results { grid-template-columns: 1fr; }
+    }
+
+    .model-card {
+      background: var(--surface);
+      padding: 1.15rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .model-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .model-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .model-tag {
+      font-size: 0.7rem;
+      color: #64748b;
+      background: #162036;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      background: #1e293b;
+      color: var(--muted);
+    }
+
+    .confidence {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .prob-list {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .prob-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .prob-row span:first-child { width: 52px; }
+    .prob-row span:last-child { width: 40px; text-align: right; }
+
+    .prob-track {
+      flex: 1;
+      height: 5px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .prob-bar {
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .Weak { background: rgba(239, 68, 68, 0.18); color: var(--weak); }
+    .Medium { background: rgba(245, 158, 11, 0.18); color: var(--medium); }
+    .Strong { background: rgba(16, 185, 129, 0.18); color: var(--strong); }
+
+    .tips-box {
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      display: none;
+    }
+
+    .tips-box.visible { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>Password Strength Analyzer</h1>
+        <p class="subtitle">Real-time ML evaluation via Keras (.h5) &amp; Scikit-Learn (.pkl)</p>
+      </div>
+      <div class="status-pill">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Checking API...</span>
+      </div>
+    </div>
+
+    <div class="input-wrapper">
+      <input
+        type="password"
+        id="passwordInput"
+        placeholder="Enter a password to evaluate..."
+        autocomplete="off"
+        oninput="checkPassword()"
+      />
+      <div class="input-actions">
+        <button type="button" class="icon-btn" onclick="toggleVisibility()" id="toggleBtn">Show</button>
+        <button type="button" class="icon-btn" onclick="generateSample()">Sample</button>
+      </div>
+    </div>
+
+    <div class="meter-section">
+      <div class="meter-header">
+        <span>Overall Strength Rating</span>
+        <span id="overallText">Enter a password</span>
+      </div>
+      <div class="meter-bar">
+        <div class="meter-fill" id="meterFill"></div>
+      </div>
+    </div>
+
+    <div class="section-label">Extracted Model Features</div>
+    <div class="features-grid">
+      <div class="feat-box"><span id="f-len">0</span><small>Length</small></div>
+      <div class="feat-box"><span id="f-up">0</span><small>Upper</small></div>
+      <div class="feat-box"><span id="f-low">0</span><small>Lower</small></div>
+      <div class="feat-box"><span id="f-dig">0</span><small>Digits</small></div>
+      <div class="feat-box"><span id="f-spc">0</span><small>Special</small></div>
+    </div>
+
+    <div class="section-label">Model Predictions</div>
+    <div class="results">
+      <!-- Keras .h5 Card -->
+      <div class="model-card">
+        <div class="model-header">
+          <span class="model-title">Neural Network</span>
+          <span class="model-tag">.h5</span>
+        </div>
+        <div id="h5-label" class="badge">—</div>
+        <div id="h5-conf" class="confidence">Waiting for input</div>
+        <div class="prob-list">
+          <div class="prob-row">
+            <span>Weak</span>
+            <div class="prob-track"><div class="prob-bar" id="h5-p-weak" style="background:var(--weak)"></div></div>
+            <span id="h5-t-weak">0%</span>
+          </div>
+          <div class="prob-row">
+            <span>Medium</span>
+            <div class="prob-track"><div class="prob-bar" id="h5-p-med" style="background:var(--medium)"></div></div>
+            <span id="h5-t-med">0%</span>
+          </div>
+          <div class="prob-row">
+            <span>Strong</span>
+            <div class="prob-track"><div class="prob-bar" id="h5-p-str" style="background:var(--strong)"></div></div>
+            <span id="h5-t-str">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scikit-Learn .pkl Card -->
+      <div class="model-card">
+        <div class="model-header">
+          <span class="model-title">Decision Tree</span>
+          <span class="model-tag">.pkl</span>
+        </div>
+        <div id="pkl-label" class="badge">—</div>
+        <div id="pkl-conf" class="confidence">Waiting for input</div>
+        <div class="prob-list">
+          <div class="prob-row">
+            <span>Weak</span>
+            <div class="prob-track"><div class="prob-bar" id="pkl-p-weak" style="background:var(--weak)"></div></div>
+            <span id="pkl-t-weak">0%</span>
+          </div>
+          <div class="prob-row">
+            <span>Medium</span>
+            <div class="prob-track"><div class="prob-bar" id="pkl-p-med" style="background:var(--medium)"></div></div>
+            <span id="pkl-t-med">0%</span>
+          </div>
+          <div class="prob-row">
+            <span>Strong</span>
+            <div class="prob-track"><div class="prob-bar" id="pkl-p-str" style="background:var(--strong)"></div></div>
+            <span id="pkl-t-str">0%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tips-box" id="tipsBox"></div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin.startsWith("http")
+      ? window.location.origin
+      : "http://127.0.0.1:8000";
+
+    async function checkApiHealth() {
+      const dot = document.getElementById("statusDot");
+      const text = document.getElementById("statusText");
+      try {
+        const res = await fetch(`${API_BASE}/health`);
+        if (res.ok) {
+          dot.className = "status-dot online";
+          text.textContent = "Models Connected";
+        } else {
+          throw new Error("API error");
+        }
+      } catch {
+        dot.className = "status-dot offline";
+        text.textContent = "Backend Offline";
+      }
+    }
+
+    function toggleVisibility() {
+      const input = document.getElementById("passwordInput");
+      const btn = document.getElementById("toggleBtn");
+      if (input.type === "password") {
+        input.type = "text";
+        btn.textContent = "Hide";
+      } else {
+        input.type = "password";
+        btn.textContent = "Show";
+      }
+    }
+
+    function generateSample() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*";
+      let pw = "";
+      for (let i = 0; i < 16; i++) {
+        pw += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      const input = document.getElementById("passwordInput");
+      input.type = "text";
+      document.getElementById("toggleBtn").textContent = "Hide";
+      input.value = pw;
+      checkPassword();
+    }
+
+    function updateProbabilities(prefix, probs) {
+      document.getElementById(`${prefix}-p-weak`).style.width = `${probs.Weak}%`;
+      document.getElementById(`${prefix}-t-weak`).textContent = `${probs.Weak}%`;
+      document.getElementById(`${prefix}-p-med`).style.width = `${probs.Medium}%`;
+      document.getElementById(`${prefix}-t-med`).textContent = `${probs.Medium}%`;
+      document.getElementById(`${prefix}-p-str`).style.width = `${probs.Strong}%`;
+      document.getElementById(`${prefix}-t-str`).textContent = `${probs.Strong}%`;
+    }
+
+    function resetUI() {
+      document.getElementById("meterFill").style.width = "0%";
+      document.getElementById("overallText").textContent = "Enter a password";
+      ["f-len", "f-up", "f-low", "f-dig", "f-spc"].forEach(id => {
+        document.getElementById(id).textContent = "0";
+      });
+      ["h5", "pkl"].forEach(prefix => {
+        const lbl = document.getElementById(`${prefix}-label`);
+        lbl.textContent = "—";
+        lbl.className = "badge";
+        document.getElementById(`${prefix}-conf`).textContent = "Waiting for input";
+        updateProbabilities(prefix, { Weak: 0, Medium: 0, Strong: 0 });
+      });
+      document.getElementById("tipsBox").classList.remove("visible");
+    }
+
+    async function checkPassword() {
+      const password = document.getElementById("passwordInput").value;
+      if (!password) {
+        resetUI();
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/predict`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        });
+        const data = await res.json();
+
+        // Update features
+        const f = data.features;
+        document.getElementById("f-len").textContent = f.length;
+        document.getElementById("f-up").textContent = f.uppercase;
+        document.getElementById("f-low").textContent = f.lowercase;
+        document.getElementById("f-dig").textContent = f.digits;
+        document.getElementById("f-spc").textContent = f.special;
+
+        // Update H5 model card
+        const h5Label = document.getElementById("h5-label");
+        h5Label.textContent = data.h5_model.label;
+        h5Label.className = `badge ${data.h5_model.label}`;
+        document.getElementById("h5-conf").textContent = `Confidence: ${data.h5_model.confidence}%`;
+        updateProbabilities("h5", data.h5_model.probabilities);
+
+        // Update PKL model card
+        const pklLabel = document.getElementById("pkl-label");
+        pklLabel.textContent = data.pkl_model.label;
+        pklLabel.className = `badge ${data.pkl_model.label}`;
+        document.getElementById("pkl-conf").textContent = `Confidence: ${data.pkl_model.confidence}%`;
+        updateProbabilities("pkl", data.pkl_model.probabilities);
+
+        // Update overall gauge
+        const meterFill = document.getElementById("meterFill");
+        const overallText = document.getElementById("overallText");
+        const verdict = data.h5_model.label;
+        overallText.textContent = verdict;
+
+        if (verdict === "Weak") {
+          meterFill.style.width = "33%";
+          meterFill.style.backgroundColor = "var(--weak)";
+        } else if (verdict === "Medium") {
+          meterFill.style.width = "66%";
+          meterFill.style.backgroundColor = "var(--medium)";
+        } else {
+          meterFill.style.width = "100%";
+          meterFill.style.backgroundColor = "var(--strong)";
+        }
+
+        // Suggestions
+        const tips = [];
+        if (f.length < 12) tips.push("use at least 12 characters");
+        if (f.uppercase === 0) tips.push("add uppercase letters");
+        if (f.lowercase === 0) tips.push("add lowercase letters");
+        if (f.digits === 0) tips.push("include numbers");
+        if (f.special === 0) tips.push("add special symbols (!@#$)");
+
+        const tipsBox = document.getElementById("tipsBox");
+        if (verdict !== "Strong" && tips.length > 0) {
+          tipsBox.textContent = `Tip to reach Strong: ${tips.join(", ")}.`;
+          tipsBox.classList.add("visible");
+        } else {
+          tipsBox.classList.remove("visible");
+        }
+      } catch (err) {
+        console.error("Prediction error:", err);
+      }
+    }
+
+    checkApiHealth();
+  </script>
+</body>
+</html>
